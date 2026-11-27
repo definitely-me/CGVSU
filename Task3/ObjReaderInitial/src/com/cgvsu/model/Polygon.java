@@ -1,13 +1,26 @@
 package com.cgvsu.model;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 public class Polygon {
 
-    private ArrayList<Integer> vertexIndices;
-    private ArrayList<Integer> textureVertexIndices;
-    private ArrayList<Integer> normalIndices;
+    ArrayList<Integer> vertexIndices;
+    ArrayList<Integer> textureVertexIndices;
+    ArrayList<Integer> normalIndices;
 
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        Polygon polygon = (Polygon) o;
+        return Objects.equals(vertexIndices, polygon.vertexIndices) && Objects.equals(textureVertexIndices, polygon.textureVertexIndices) && Objects.equals(normalIndices, polygon.normalIndices);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(vertexIndices, textureVertexIndices, normalIndices);
+    }
 
     public Polygon() {
         vertexIndices = new ArrayList<Integer>();

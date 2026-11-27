@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public class ObjWriter implements ModelWriter {
 
@@ -27,45 +28,62 @@ public class ObjWriter implements ModelWriter {
         if (m == null) throw new ObjWriterException("Model is null");
         if (m.vertices.isEmpty()) throw new ObjWriterException("Model is empty");
 
+        for (Polygon polygon : m.polygons) {validatePolygon(polygon, m); }
+
         try (BufferedWriter w = Files.newBufferedWriter(p)) {
             for (Vector3f v : m.vertices) { writeVertex(v, w); }
             for (Vector2f v : m.textureVertices) { writeTexture(v, w); }
             for (Vector3f v : m.normals) { writeNormal(v, w); }
-            for (Polygon polygon : m.polygons) {
-                writePolygon(polygon, w);
-            }
+            for (Polygon polygon : m.polygons) {writePolygon(polygon, w); }
+
         } catch (IOException e) {
             throw new ObjWriterException(e.getMessage());
         }
     }
 
-    private void validatePolygon(Polygon p) {
-        int vertexCount = p.getVertexIndices().size();
-        if (vertexCount < 3) {
+
+    private void validatePolygon(Polygon p, Model m) {
+        List<Integer> vertices = p.getVertexIndices();
+
+        if (vertices.size() < 3) {
             throw new ObjWriterException("Polygon has less than 3 vertices");
         }
-        if (!p.getTextureVertexIndices().isEmpty() && p.getTextureVertexIndices().size() != vertexCount) {
+        for (int vertex : p.getVertexIndices()) {
+            if (vertex < 0 || vertex >= m.vertices.size()) {
+                throw new ObjWriterException("Vertex index out of bounds");
+            }
+        }
+        for (int texture :  p.getTextureVertexIndices()) {
+            if (texture < 0 || texture >= m.textureVertices.size()) {
+                throw new ObjWriterException("Texture vertex index out of bounds");
+            }
+        }
+        for (int vertex : p.getNormalIndices()) {
+            if (vertex < 0 || vertex >= m.normals.size()) {
+                throw new ObjWriterException("Normal index out of bounds");
+            }
+        }
+        if (!p.getTextureVertexIndices().isEmpty() && p.getTextureVertexIndices().size() != vertices.size()) {
             throw new ObjWriterException("Texture vertex indices count doesn't match vertex indices count");
         }
-        if (!p.getNormalIndices().isEmpty() && p.getNormalIndices().size() != vertexCount) {
+        if (!p.getNormalIndices().isEmpty() && p.getNormalIndices().size() != vertices.size()) {
             throw new ObjWriterException("Normal indices count doesn't match vertex indices count");
         }
     }
 
-    protected void writeVertex(Vector3f v3f, Writer w) throws IOException {
+    private void writeVertex(Vector3f v3f, Writer w) throws IOException {
         w.write("v " + v3f.getX() + " " + v3f.getY()+ " " + v3f.getZ() + "\n");
     }
 
-    protected void writeNormal(Vector3f v3f, Writer w) throws IOException {
+    private void writeNormal(Vector3f v3f, Writer w) throws IOException {
         w.write("vn " + v3f.getX() + " " + v3f.getY() + " " + v3f.getZ() + "\n");
     }
 
-    protected void writeTexture(Vector2f v2f, Writer w) throws IOException {
+    private void writeTexture(Vector2f v2f, Writer w) throws IOException {
         w.write("vt " + v2f.getX() + " " + v2f.getY() + "\n");
     }
 
-    protected void writePolygon(Polygon p, Writer w) throws IOException {
-        validatePolygon(p);
+    private void writePolygon(Polygon p, Writer w) throws IOException {
         var vertexIndices = p.getVertexIndices();
         var textureIndices = p.getTextureVertexIndices();
         var normalIndices = p.getNormalIndices();
